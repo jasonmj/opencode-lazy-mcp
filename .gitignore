@@ -1,1 +1,4 @@
 hierarchy/
+.DS_Store
+*.swp
+*~
