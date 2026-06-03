@@ -91,6 +91,14 @@ sed "s|__HIERARCHY_PATH__|${HIERARCHY_DIR}|g" "$TEMPLATE" > "$LAZY_MCP_CONFIG"
 echo "Wrote config: ${LAZY_MCP_CONFIG}"
 
 # ── 4. Generate tool hierarchy ────────────────────────────────────────────────
+# structure_generator connects to each MCP server to enumerate its tools.
+# Tokens must be set as environment variables before running this step.
+# If any server times out, its tools won't appear in the hierarchy — re-run
+# setup.sh with the tokens exported to fix this.
+if [[ -z "${SHORTCUT_API_TOKEN:-}" ]]; then
+  echo "Note: SHORTCUT_API_TOKEN is not set. Shortcut tools will not appear in hierarchy." >&2
+  echo "      Export it and re-run ./setup.sh to regenerate the hierarchy."
+fi
 echo "Generating tool hierarchy ..."
 if "$STRUCTURE_GEN_BIN" -config "$LAZY_MCP_CONFIG" -output "$HIERARCHY_DIR"; then
   echo "Hierarchy generated: ${HIERARCHY_DIR}"
@@ -117,6 +125,8 @@ cat <<EOF
   opencode.json is typically at: ~/.config/opencode/opencode.json
   After editing opencode.json, restart OpenCode for changes to take effect.
   To add more MCP servers, edit ${LAZY_MCP_CONFIG} then re-run ./setup.sh
+  To populate the tool hierarchy, export your tokens and re-run:
+    SHORTCUT_API_TOKEN=<token> ./setup.sh
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 EOF
