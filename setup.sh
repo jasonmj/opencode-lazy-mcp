@@ -36,42 +36,48 @@ fi
 GO_VERSION=$(go version | awk '{print $3}')
 echo "Using Go: ${GO_VERSION}"
 
-GOPATH="$(go env GOPATH)"
-BIN_DIR="${GOPATH}/bin"
+BIN_DIR="$(go env GOBIN)"
+if [[ -z "$BIN_DIR" ]]; then
+  BIN_DIR="$(go env GOPATH)/bin"
+fi
 
 # ── 2. Build binaries ────────────────────────────────────────────────────────
 MCP_PROXY_BIN="${BIN_DIR}/mcp-proxy"
 STRUCTURE_GEN_BIN="${BIN_DIR}/structure_generator"
 
+# build_binary PKG NAME BIN [RENAME_FROM]
+# Builds a Go binary from $REPO/$PKG@$PINNED_COMMIT into BIN_DIR.
+# If RENAME_FROM is set and BIN doesn't exist after install, renames RENAME_FROM -> BIN.
+# Skips build if BIN already exists and FORCE=0.
 build_binary() {
   local pkg="$1"
   local name="$2"
   local bin="$3"
+  local rename_from="${4:-}"
 
   if [[ -x "$bin" && "$FORCE" -eq 0 ]]; then
     echo "Binary already present: ${bin} (use --force to rebuild)"
-  else
-    echo "Building ${name} from ${REPO}@${PINNED_COMMIT} ..."
-    go install "${REPO}/${pkg}@${PINNED_COMMIT}"
-    echo "Built: ${bin}"
+    return
   fi
+
+  echo "Building ${name} from ${REPO}/${pkg}@${PINNED_COMMIT} ..."
+  go install "${REPO}/${pkg}@${PINNED_COMMIT}"
+
+  if [[ -n "$rename_from" && -x "$rename_from" && ! -x "$bin" ]]; then
+    mv "$rename_from" "$bin"
+    echo "Renamed $(basename "$rename_from") -> $(basename "$bin")"
+  fi
+
+  if [[ ! -x "$bin" ]]; then
+    echo "Error: binary not found at ${bin} after build. Check your GOPATH/GOBIN and try again." >&2
+    exit 1
+  fi
+
+  echo "Built: ${bin}"
 }
 
 build_binary "cmd/mcp-proxy" "mcp-proxy" "$MCP_PROXY_BIN"
-
-# structure_generator installs as 'cmd' — rename if needed
-CMD_BIN="${BIN_DIR}/cmd"
-if [[ -x "$STRUCTURE_GEN_BIN" && "$FORCE" -eq 0 ]]; then
-  echo "Binary already present: ${STRUCTURE_GEN_BIN} (use --force to rebuild)"
-else
-  echo "Building structure_generator from ${REPO}/structure_generator/cmd@${PINNED_COMMIT} ..."
-  go install "${REPO}/structure_generator/cmd@${PINNED_COMMIT}"
-  if [[ -x "$CMD_BIN" && ! -x "$STRUCTURE_GEN_BIN" ]]; then
-    mv "$CMD_BIN" "$STRUCTURE_GEN_BIN"
-    echo "Renamed cmd -> structure_generator"
-  fi
-  echo "Built: ${STRUCTURE_GEN_BIN}"
-fi
+build_binary "structure_generator/cmd" "structure_generator" "$STRUCTURE_GEN_BIN" "${BIN_DIR}/cmd"
 
 # ── 3. Materialize config ─────────────────────────────────────────────────────
 mkdir -p "$CONFIG_DIR" "$HIERARCHY_DIR"
@@ -89,7 +95,7 @@ echo "Generating tool hierarchy ..."
 if "$STRUCTURE_GEN_BIN" -config "$LAZY_MCP_CONFIG" -output "$HIERARCHY_DIR"; then
   echo "Hierarchy generated: ${HIERARCHY_DIR}"
 else
-  echo "Warning: structure_generator failed. Hierarchy may be stale." >&2
+  echo "Warning: structure_generator exited non-zero. Check ${LAZY_MCP_CONFIG} and re-run ./setup.sh." >&2
 fi
 
 # ── 5. Print opencode.json snippet ───────────────────────────────────────────
