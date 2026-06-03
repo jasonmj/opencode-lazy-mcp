@@ -1,0 +1,24 @@
+{
+  "mcpProxy": {
+    "name": "opencode-lazy",
+    "version": "1.0.0",
+    "type": "stdio",
+    "hierarchyPath": "__HIERARCHY_PATH__",
+    "options": {
+      "lazyLoad": true
+    }
+  },
+  "mcpServers": {
+    "shortcut": {
+      "transportType": "stdio",
+      "command": "npx",
+      "args": ["-y", "@shortcut/mcp@latest"],
+      "env": {
+        "SHORTCUT_API_TOKEN": "${SHORTCUT_API_TOKEN}"
+      },
+      "options": {
+        "lazyLoad": true
+      }
+    }
+  }
+}
