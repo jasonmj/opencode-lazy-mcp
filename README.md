@@ -10,7 +10,7 @@ Lazy-loading MCP proxy setup for [OpenCode](https://opencode.ai). Lets you confi
 ## Install
 
 ```bash
-git clone <this-repo-url> opencode-lazy-mcp
+git clone https://github.com/jasonmj/opencode-lazy-mcp opencode-lazy-mcp
 cd opencode-lazy-mcp
 ./setup.sh
 ```
@@ -30,7 +30,7 @@ Open (or create) `~/.config/opencode/opencode.json` and add the printed snippet 
   "mcp": {
     "lazy": {
       "type": "local",
-      "command": ["/home/you/go/bin/mcp-proxy", "-config", "/home/you/.config/opencode/lazy-mcp.json"],
+      "command": ["/path/to/go/bin/mcp-proxy", "-config", "/home/you/.config/opencode/lazy-mcp.json"],
       "environment": {
         "SHORTCUT_API_TOKEN": "<your Shortcut API token>"
       }
@@ -39,7 +39,7 @@ Open (or create) `~/.config/opencode/opencode.json` and add the printed snippet 
 }
 ```
 
-The exact paths and snippet are printed by `setup.sh` — use those, not the example above.
+> `setup.sh` prints the exact snippet with correct absolute paths for your system — copy from there, not this example.
 
 Restart OpenCode after editing `opencode.json`.
 
@@ -55,6 +55,8 @@ SHORTCUT_API_TOKEN=<token> ./setup.sh
 
 ## Adding More MCP Servers
 
+> `lazy-mcp.json.tmpl` is the source-controlled template in this repo. `setup.sh` materializes it to `~/.config/opencode/lazy-mcp.json` on each run. Always edit the template, never the generated file.
+
 1. Open `lazy-mcp.json.tmpl` in this repo
 2. Copy the `shortcut` block and adjust `command`, `args`, and `env` for your new server
 3. Add the token to the `environment` block in `opencode.json`
@@ -66,14 +68,17 @@ Example (adding Sentry):
 "sentry": {
   "transportType": "stdio",
   "command": "npx",
-  "args": ["-y", "@sentry/mcp-server@latest", "--access-token=${SENTRY_TOKEN}", "--host=sentry.io"],
+  "args": ["-y", "@sentry/mcp-server@latest", "--host=sentry.io"],
+  "env": {
+    "SENTRY_AUTH_TOKEN": "${SENTRY_AUTH_TOKEN}"
+  },
   "options": {
     "lazyLoad": true
   }
 }
 ```
 
-Then add `"SENTRY_TOKEN": "<your token>"` to the `environment` block in `opencode.json`.
+Then add `"SENTRY_AUTH_TOKEN": "<your token>"` to the `environment` block in `opencode.json`.
 
 ## Re-running After Config Changes
 
